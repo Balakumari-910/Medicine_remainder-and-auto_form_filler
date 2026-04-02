@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare Pro - Smart Medicine Management</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-container">
+    <div class="login-header">
+      <div class="logo"><i class="fas fa-heartbeat"></i><h1>MediCare Pro</h1></div>
+      <p class="tagline">Your Smart Health Companion</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="tab-btn active" onclick="showLogin()">Login</button>
+      <button class="tab-btn" onclick="showRegister()">Register</button>
+    </div>
+    <form id="loginForm" class="auth-form">
+      <div class="form-group icon-group">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="loginEmail" placeholder="Email Address" required>
+      </div>
+      <div class="form-group icon-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="fas fa-sign-in-alt"></i> Login
+      </button>
+      <button type="button" class="btn btn-outline btn-full mt-10" onclick="demoLogin()">
+        <i class="fas fa-user"></i> Demo Login
+      </button>
+    </form>
+    <form id="registerForm" class="auth-form" style="display:none">
+      <div class="form-group icon-group">
+        <i class="fas fa-user"></i>
+        <input type="text" id="registerName" placeholder="Full Name" required>
+      </div>
+      <div class="form-group icon-group">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="registerEmail" placeholder="Email Address" required>
+      </div>
+      <div class="form-group icon-group">
+        <i class="fas fa-phone"></i>
+        <input type="tel" id="registerPhone" placeholder="Phone Number" required>
+      </div>
+      <div class="form-group icon-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="registerPassword" placeholder="Password" required>
+      </div>
+      <button type="submit" class="btn btn-success btn-full">
+        <i class="fas fa-user-plus"></i> Create Account
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="main-app" style="display:none">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand"><i class="fas fa-heartbeat"></i><span>MediCare Pro</span></div>
+    <div class="nav-menu">
+      <button class="nav-item active" onclick="showDashboard()"><i class="fas fa-tachometer-alt"></i> Dashboard</button>
+      <button class="nav-item" onclick="showPrescription()"><i class="fas fa-file-medical"></i> Prescription</button>
+      <button class="nav-item" onclick="showMedicines()"><i class="fas fa-pills"></i> Medicines</button>
+      <button class="nav-item" onclick="showTrends()"><i class="fas fa-chart-line"></i> Trends</button>
+      <button class="nav-item" onclick="showProfile()"><i class="fas fa-user-circle"></i> Profile</button>
+    </div>
+    <div class="nav-user">
+      <div class="user-info">
+        <span id="userName">User</span>
+        <small id="userEmail">user@email.com</small>
+      </div>
+      <button class="btn btn-outline" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <main class="main-content" id="dashboardContent">
+    <div class="page-header">
+      <div>
+        <h2>Today's Overview</h2>
+        <p id="currentDate" class="date-sub"></p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="showPrescription()"><i class="fas fa-file-medical"></i> Upload Prescription</button>
+        <button class="btn btn-success" onclick="openAddMedicineModal()"><i class="fas fa-plus"></i> Add Medicine</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon"><i class="fas fa-pills"></i></div><div class="stat-info"><h3 id="totalMedicines">0</h3><p>Total Medicines</p></div></div>
+      <div class="stat-card"><div class="stat-icon taken"><i class="fas fa-check-circle"></i></div><div class="stat-info"><h3 id="takenToday">0</h3><p>Taken Today</p></div></div>
+      <div class="stat-card"><div class="stat-icon pending"><i class="fas fa-clock"></i></div><div class="stat-info"><h3 id="pendingToday">0</h3><p>Pending</p></div></div>
+      <div class="stat-card"><div class="stat-icon missed"><i class="fas fa-exclamation-triangle"></i></div><div class="stat-info"><h3 id="missedToday">0</h3><p>Missed</p></div></div>
+    </div>
+    <div class="schedule-section">
+      <h3><i class="fas fa-calendar-day"></i> Today's Schedule</h3>
+      <div class="schedule-timeline" id="todaySchedule"></div>
+    </div>
+  </main>
+
+  <!-- PRESCRIPTION -->
+  <main class="main-content" id="prescriptionContent" style="display:none">
+    <div class="page-header">
+      <h2><i class="fas fa-file-medical"></i> Prescription Scanner</h2>
+    </div>
+    <div class="prescription-layout">
+      <!-- Upload Panel -->
+      <div class="panel">
+        <h3 class="panel-title"><i class="fas fa-cloud-upload-alt"></i> Upload Prescription</h3>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('prescriptionFile').click()"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="handleDrop(event)">
+          <i class="fas fa-file-image upload-icon"></i>
+          <p>Drag & drop prescription image here</p>
+          <span class="upload-hint">or click to browse (JPG, PNG, PDF)</span>
+          <input type="file" id="prescriptionFile" accept="image/*" hidden onchange="handleFileSelect(event)">
+        </div>
+        <div id="imagePreviewBox" style="display:none" class="image-preview-box">
+          <img id="prescriptionPreview" alt="Prescription preview">
+          <button class="btn btn-danger btn-sm" onclick="clearUpload()"><i class="fas fa-times"></i> Clear</button>
+        </div>
+        <button class="btn btn-primary btn-full mt-10" id="scanBtn" onclick="runOCR()" style="display:none">
+          <i class="fas fa-search"></i> Scan & Extract Text
+        </button>
+        <div class="ocr-tips">
+          <i class="fas fa-lightbulb"></i><strong>Tips for best results:</strong>
+          <ul>
+            <li>Use good lighting, avoid shadows on the prescription</li>
+            <li>Keep the image flat and in focus</li>
+            <li>Printed prescriptions work best; for handwritten, write clearly</li>
+            <li>You can edit the extracted text before auto-filling</li>
+          </ul>
+        </div>
+        <div id="ocrProgress" class="ocr-progress" style="display:none">
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="ocrProgressBar"></div></div>
+          <p id="ocrStatus">Initializing OCR...</p>
+        </div>
+      </div>
+
+      <!-- Extracted Text Panel -->
+      <div class="panel">
+        <h3 class="panel-title"><i class="fas fa-align-left"></i> Extracted Text</h3>
+        <textarea id="extractedText" class="ocr-textarea" placeholder="Extracted prescription text will appear here after scanning..."></textarea>
+        <button class="btn btn-success btn-full mt-10" onclick="parseAndFill()" id="parseBtn" style="display:none">
+          <i class="fas fa-magic"></i> Auto-Fill Medicine Form
+        </button>
+      </div>
+    </div>
+
+    <!-- Auto-filled / Manual Form -->
+    <div class="panel mt-20" id="medicineFormPanel">
+      <h3 class="panel-title"><i class="fas fa-edit"></i> Medicine Details Form</h3>
+      <div class="form-tabs">
+        <button class="form-tab active" onclick="switchFormTab('auto')">Auto-Filled</button>
+        <button class="form-tab" onclick="switchFormTab('manual')">Manual Entry</button>
+      </div>
+      <div id="parsedMedicinesContainer"></div>
+      <div id="manualFormContainer" style="display:none">
+        <form id="manualMedicineForm" onsubmit="submitManualForm(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Medicine Name *</label>
+              <input type="text" id="mName" placeholder="e.g. Paracetamol" required>
+            </div>
+            <div class="form-group">
+              <label>Dosage *</label>
+              <input type="text" id="mDosage" placeholder="e.g. 500mg" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Frequency *</label>
+              <select id="mFrequency" onchange="updateTimingFields('mTimings', this.value)" required>
+                <option value="">Select</option>
+                <option value="once">Once daily</option>
+                <option value="twice">Twice daily</option>
+                <option value="thrice">Three times daily</option>
+                <option value="four">Four times daily</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Duration (days) *</label>
+              <input type="number" id="mDuration" min="1" placeholder="e.g. 7" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Timings</label>
+            <div id="mTimings" class="timing-chips"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" id="mStartDate">
+            </div>
+            <div class="form-group">
+              <label>Meal Instruction</label>
+              <select id="mMeal">
+                <option value="">None</option>
+                <option value="before meals">Before meals</option>
+                <option value="after meals">After meals</option>
+                <option value="with food">With food</option>
+                <option value="empty stomach">Empty stomach</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Special Instructions</label>
+            <textarea id="mInstructions" placeholder="Any additional notes..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Medicine</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- MEDICINES -->
+  <main class="main-content" id="medicinesContent" style="display:none">
+    <div class="page-header">
+      <h2><i class="fas fa-pills"></i> My Medicines</h2>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="openAddMedicineModal()"><i class="fas fa-plus"></i> Add Medicine</button>
+        <button class="btn btn-secondary" onclick="showPrescription()"><i class="fas fa-file-medical"></i> Upload Prescription</button>
+      </div>
+    </div>
+    <div class="medicine-filters">
+      <button class="filter-btn active" onclick="filterMedicines('all',this)">All</button>
+      <button class="filter-btn" onclick="filterMedicines('active',this)">Active</button>
+      <button class="filter-btn" onclick="filterMedicines('completed',this)">Completed</button>
+    </div>
+    <div class="medicines-grid" id="medicinesGrid"></div>
+  </main>
+
+  <!-- TRENDS -->
+  <main class="main-content" id="trendsContent" style="display:none">
+    <div class="page-header">
+      <h2><i class="fas fa-chart-line"></i> Health Trends & Analytics</h2>
+      <select id="trendPeriod" class="period-select" onchange="updateTrends()">
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 3 months</option>
+      </select>
+    </div>
+    <div class="trends-top">
+      <div class="trend-card adherence-card">
+        <h3>Overall Adherence</h3>
+        <div class="adherence-ring">
+          <svg viewBox="0 0 120 120" class="ring-svg">
+            <circle cx="60" cy="60" r="50" class="ring-bg"/>
+            <circle cx="60" cy="60" r="50" class="ring-fill" id="adherenceRing"/>
+          </svg>
+          <span class="ring-label" id="adherencePercent">0%</span>
+        </div>
+        <p class="trend-sub">Medicine adherence rate</p>
+      </div>
+      <div class="trend-card">
+        <h3>Streak & Stats</h3>
+        <div class="streak-stats">
+          <div class="streak-item"><i class="fas fa-fire"></i><div><span id="streakDays">0</span><small>Day Streak</small></div></div>
+          <div class="streak-item"><i class="fas fa-check-double"></i><div><span id="totalTaken">0</span><small>Total Taken</small></div></div>
+          <div class="streak-item"><i class="fas fa-times-circle"></i><div><span id="totalMissed">0</span><small>Total Missed</small></div></div>
+          <div class="streak-item"><i class="fas fa-star"></i><div><span id="bestDay">-</span><small>Best Day</small></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="trends-charts">
+      <div class="trend-card chart-card">
+        <h3>Daily Adherence (Last 7 Days)</h3>
+        <canvas id="dailyChart"></canvas>
+      </div>
+      <div class="trend-card chart-card">
+        <h3>Medicine Intake Heatmap</h3>
+        <div id="heatmapContainer" class="heatmap-container"></div>
+      </div>
+    </div>
+    <div class="trend-card mt-20">
+      <h3>Per-Medicine Adherence</h3>
+      <div id="perMedicineStats" class="per-medicine-stats"></div>
+    </div>
+  </main>
+
+  <!-- PROFILE -->
+  <main class="main-content" id="profileContent" style="display:none">
+    <div class="page-header"><h2><i class="fas fa-user-circle"></i> Profile Settings</h2></div>
+    <div class="profile-grid">
+      <div class="profile-card">
+        <h3>Personal Information</h3>
+        <form id="profileForm" onsubmit="saveProfile(event)">
+          <div class="form-row">
+            <div class="form-group"><label>Full Name</label><input type="text" id="profileName" required></div>
+            <div class="form-group"><label>Email</label><input type="email" id="profileEmail" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Phone</label><input type="tel" id="profilePhone"></div>
+            <div class="form-group"><label>Date of Birth</label><input type="date" id="profileDOB"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Update Profile</button>
+        </form>
+      </div>
+      <div class="profile-card">
+        <h3>Notification Settings</h3>
+        <div class="settings-list">
+          <div class="setting-item">
+            <label class="switch"><input type="checkbox" id="browserNotif" checked><span class="slider"></span></label>
+            <div class="setting-info"><h4>Browser Notifications</h4><p>Receive browser reminders</p></div>
+          </div>
+          <div class="setting-item">
+            <label class="switch"><input type="checkbox" id="soundNotif" checked><span class="slider"></span></label>
+            <div class="setting-info"><h4>Sound Alerts</h4><p>Play sound on reminders</p></div>
+          </div>
+        </div>
+        <div id="notifPermissionBox" style="display:none;margin-top:16px">
+          <button class="btn btn-primary btn-full" onclick="requestNotifPermission()">
+            <i class="fas fa-bell"></i> Enable Browser Notifications
+          </button>
+          <p style="font-size:.82rem;color:#94a3b8;margin-top:8px;text-align:center">Required for alarm alerts when the app is in background</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div><!-- end mainApp -->
+
+<!-- Add Medicine Modal -->
+<div class="modal" id="addMedicineModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <i class="fas fa-plus-circle"></i><h3>Add New Medicine</h3>
+      <button class="close-btn" onclick="closeModal('addMedicineModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="addMedicineForm" onsubmit="saveMedicineFromModal(event)">
+        <div class="form-row">
+          <div class="form-group"><label>Medicine Name *</label><input type="text" id="amName" required></div>
+          <div class="form-group"><label>Dosage *</label><input type="text" id="amDosage" placeholder="e.g. 500mg" required></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Frequency *</label>
+            <select id="amFrequency" onchange="updateTimingFields('amTimings', this.value)" required>
+              <option value="">Select</option>
+              <option value="once">Once daily</option>
+              <option value="twice">Twice daily</option>
+              <option value="thrice">Three times daily</option>
+              <option value="four">Four times daily</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Duration (days) *</label><input type="number" id="amDuration" min="1" required></div>
+        </div>
+        <div class="form-group"><label>Timings</label><div id="amTimings" class="timing-chips"></div></div>
+        <div class="form-row">
+          <div class="form-group"><label>Start Date</label><input type="date" id="amStartDate"></div>
+          <div class="form-group">
+            <label>Meal Instruction</label>
+            <select id="amMeal">
+              <option value="">None</option>
+              <option value="before meals">Before meals</option>
+              <option value="after meals">After meals</option>
+              <option value="with food">With food</option>
+              <option value="empty stomach">Empty stomach</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Special Instructions</label><textarea id="amInstructions"></textarea></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addMedicineModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Medicine Detail Modal -->
+<div class="modal" id="medicineDetailModal">
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <i class="fas fa-pills"></i><h3 id="detailMedicineName">Medicine Details</h3>
+      <button class="close-btn" onclick="closeModal('medicineDetailModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="medicineDetailBody"></div>
+  </div>
+</div>
+
+<!-- Reminder Modal -->
+<div class="modal" id="reminderModal">
+  <div class="modal-content reminder-modal">
+    <div class="modal-header reminder-header">
+      <div class="reminder-bell"><i class="fas fa-bell"></i></div>
+      <h3>Medicine Reminder</h3>
+      <button class="close-btn" onclick="closeModal('reminderModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="reminderBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-success" onclick="markCurrentAsTaken()"><i class="fas fa-check"></i> Taken</button>
+      <button class="btn btn-warning" onclick="snoozeReminder()"><i class="fas fa-clock"></i> Snooze 5min</button>
+      <button class="btn btn-danger" onclick="markCurrentAsMissed()"><i class="fas fa-times"></i> Missed</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- Chatbot Widget -->
+<div id="chatbotWidget" class="chatbot-widget" style="display:none">
+  <div class="chatbot-header">
+    <div class="chatbot-header-left">
+      <div class="chatbot-avatar-wrap">
+        <div class="chatbot-avatar"><i class="fas fa-robot"></i></div>
+        <span class="chatbot-dot"></span>
+      </div>
+      <div>
+        <span class="chatbot-title">MediBot AI</span>
+        <span class="chatbot-status">Your Health Assistant</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="chatbot-hdr-btn" onclick="clearChat()" title="Clear chat"><i class="fas fa-trash-alt"></i></button>
+      <button class="chatbot-hdr-btn" onclick="toggleChatbot()" title="Close"><i class="fas fa-times"></i></button>
+    </div>
+  </div>
+  <div class="chatbot-body" id="chatbotBody">
+    <div class="chatbot-messages" id="chatMessages">
+      <div class="chat-date-divider">Today</div>
+      <div class="chat-msg bot">
+        <div class="bot-avatar-sm"><i class="fas fa-robot"></i></div>
+        <div class="chat-bubble-wrap">
+          <div class="chat-bubble">
+            👋 Hi! I'm <b>MediBot</b>, your personal health assistant.<br><br>
+            I can help you with your medicines, health tips, symptoms, and more. What would you like to know?
+          </div>
+          <span class="chat-time" id="botWelcomeTime"></span>
+        </div>
+      </div>
+    </div>
+    <div class="chatbot-quick-cats" id="quickCats">
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-pills"></i> My Medicines</button>
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-heartbeat"></i> Health Tips</button>
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-exclamation-circle"></i> Side Effects</button>
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-chart-bar"></i> My Adherence</button>
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-thermometer-half"></i> Fever Help</button>
+      <button class="qcat-btn" onclick="sendSuggestion(this)"><i class="fas fa-capsules"></i> Missed Dose</button>
+    </div>
+    <div class="chatbot-input-row">
+      <button class="chat-mic-btn" id="micBtn" onclick="toggleVoiceInput()" title="Voice input"><i class="fas fa-microphone"></i></button>
+      <input type="text" id="chatInput" placeholder="Ask anything about health..." onkeydown="if(event.key==='Enter')sendChat()" autocomplete="off">
+      <button class="chat-send-btn" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+<button class="chatbot-fab" id="chatbotFab" onclick="toggleChatbot()">
+  <i class="fas fa-robot"></i>
+  <span class="fab-badge" id="fabBadge" style="display:none">!</span>
+  <span class="fab-ripple"></span>
+</button>
+
+<script src="script.js"></script>
+</body>
+</html>
